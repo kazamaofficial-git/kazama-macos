@@ -25,7 +25,7 @@ if ! command -v tailscale >/dev/null 2>&1; then
 fi
 
 # Run the daemon as a launchd service (root, with a tun device).
-sudo tailscaled install-system-daemon >/tmp/kazama/tailscaled.log 2>&1 || true
+sudo tailscaled install-system-daemon 2>&1 | sudo tee /tmp/kazama/tailscaled.log >/dev/null || true
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   [ -S /var/run/tailscaled.socket ] && break
   sleep 1
