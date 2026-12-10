@@ -21,7 +21,7 @@ jobs:
 
   bash32:
     name: bash 3.2 compatibility (real macOS)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Parse every script with the bash that ships with macOS
