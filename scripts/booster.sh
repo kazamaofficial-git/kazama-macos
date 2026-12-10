@@ -134,11 +134,10 @@ do_trash() { clear_glob '/Users/*/.Trash/*'; }
 
 # deep
 do_snapshots() {
-  local snap date
+  local date
   tmutil listlocalsnapshots / 2>/dev/null | sed -n 's/^com\.apple\.TimeMachine\.\(.*\)\.local$/\1/p' | while IFS= read -r date; do
     run tmutil deletelocalsnapshots "$date"
   done
-  snap=''
 }
 do_updates() { clear_glob '/Library/Updates/*'; }
 do_sleepimage() {
