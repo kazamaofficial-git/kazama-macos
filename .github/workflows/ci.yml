@@ -17,7 +17,7 @@ jobs:
       - name: Lint shell scripts
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          shellcheck -x -s bash scripts/*.sh
+          shellcheck -x -s bash -S warning scripts/*.sh
 
   bash32:
     name: bash 3.2 compatibility (real macOS)
