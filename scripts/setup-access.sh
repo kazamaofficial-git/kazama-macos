@@ -54,7 +54,7 @@ if id -u "$user" >/dev/null 2>&1; then
     || kz_die "Could not set the password of '$user'." "Gagal mengatur password '$user'."
   kz_info "User '$user' already exists - password updated" "User '$user' sudah ada - password diperbarui"
 else
-  if sudo sysadminctl -addUser "$user" -fullName "Kazama" -password "$password" -admin >/tmp/kazama/sysadminctl.log 2>&1 && id -u "$user" >/dev/null 2>&1; then
+  if sudo sysadminctl -addUser "$user" -fullName "Kazama" -password "$password" -admin 2>&1 | sudo tee /tmp/kazama/sysadminctl.log >/dev/null && id -u "$user" >/dev/null 2>&1; then
     kz_info "User '$user' created" "User '$user' berhasil dibuat"
   else
     kz_warn "sysadminctl could not create '$user' (see /tmp/kazama/sysadminctl.log) - trying dscl" "sysadminctl gagal membuat '$user' (lihat /tmp/kazama/sysadminctl.log) - mencoba dscl"
@@ -75,7 +75,7 @@ else
 fi
 
 # ---- 2) SSH (Remote Login) --------------------------------------------------
-sudo systemsetup -setremotelogin on >/tmp/kazama/systemsetup.log 2>&1 || true
+sudo systemsetup -setremotelogin on 2>&1 | sudo tee /tmp/kazama/systemsetup.log >/dev/null || true
 if ! kz_port_open 22; then
   sudo launchctl enable system/com.openssh.sshd >/dev/null 2>&1 || true
   sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist >/dev/null 2>&1 \
@@ -103,12 +103,12 @@ fi
 # ---- 3) Screen Sharing / VNC (best effort) ------------------------------------
 if [ "$desktop" = true ]; then
   if [ -x "$KICKSTART" ]; then
-    sudo "$KICKSTART" -activate -configure -access -on -privs -all -restart -agent >/tmp/kazama/kickstart.log 2>&1 || true
-    sudo "$KICKSTART" -configure -allowAccessFor -allUsers >>/tmp/kazama/kickstart.log 2>&1 || true
-    sudo "$KICKSTART" -configure -clientopts -setmenuextra -menuextra yes >>/tmp/kazama/kickstart.log 2>&1 || true
+    sudo "$KICKSTART" -activate -configure -access -on -privs -all -restart -agent 2>&1 | sudo tee /tmp/kazama/kickstart.log >/dev/null || true
+    sudo "$KICKSTART" -configure -allowAccessFor -allUsers 2>&1 | sudo tee -a /tmp/kazama/kickstart.log >/dev/null || true
+    sudo "$KICKSTART" -configure -clientopts -setmenuextra -menuextra yes 2>&1 | sudo tee -a /tmp/kazama/kickstart.log >/dev/null || true
     if [ "$vnc_legacy" = true ]; then
       # Third-party VNC viewers use a legacy password, which macOS truncates to 8 characters.
-      sudo "$KICKSTART" -configure -clientopts -setvnclegacy -vnclegacy yes -clientopts -setvncpw -vncpw "${password:0:8}" >>/tmp/kazama/kickstart.log 2>&1 || true
+      sudo "$KICKSTART" -configure -clientopts -setvnclegacy -vnclegacy yes -clientopts -setvncpw -vncpw "${password:0:8}" 2>&1 | sudo tee -a /tmp/kazama/kickstart.log >/dev/null || true
       kz_info "Legacy VNC password enabled (first 8 characters of MAC_PASSWORD)" "Password VNC legacy aktif (8 karakter pertama MAC_PASSWORD)"
     fi
   fi
