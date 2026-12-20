@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       macos:
-        description: "macOS runner (Apple hardware hosted by GitHub)"
+        description: "macOS runner (Apple hardware hosted by GitHub). If a run says 'job was not acquired by Runner', GitHub has no free runner: re-run or pick another version"
         type: choice
         default: macos-latest
         options:
@@ -33,13 +33,13 @@ on:
         default: "off"
         options: ["off", "light", "max"]
       desktop:
-        description: "Also enable Screen Sharing (VNC). Experimental: SSH always works."
+        description: "Also enable Screen Sharing (VNC, port 5900). Experimental: SSH always works."
         type: boolean
         default: true
       vnc_legacy:
-        description: "Also set a legacy VNC password (first 8 characters of MAC_PASSWORD) for third-party VNC viewers"
+        description: "Legacy VNC password (first 8 characters of MAC_PASSWORD). REQUIRED for VNC apps on phone/PC (RealVNC, bVNC, etc.)"
         type: boolean
-        default: false
+        default: true
       duration:
         description: "Max session length in minutes, counted from the start of the job (5-345)"
         type: string
@@ -49,7 +49,7 @@ on:
         type: string
         default: "30"
       username:
-        description: "Login user. 'runner' is the runner's built-in account (known to work); any other name is created."
+        description: "Login user. 'runner' is the runner's built-in account; if macOS refuses its password a new user 'kazama' is used (shown in the job summary). Any other name is created."
         type: string
         default: "runner"
       tailscale_hostname:
@@ -105,7 +105,10 @@ jobs:
       - name: Start timer
         run: echo "KZ_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
+      # setup-access.sh may switch the login user (e.g. runner -> kazama) and then publishes it as the
+      # output "username" and in GITHUB_ENV; the steps below read it from there.
       - name: Set up access (user, SSH, Screen Sharing)
+        id: access
         env:
           MAC_PASSWORD: ${{ secrets.MAC_PASSWORD }}
           MAC_PASSWORD_VAR: ${{ vars.MAC_PASSWORD }}
@@ -127,11 +130,13 @@ jobs:
         env:
           KZ_HOST: ${{ steps.tailscale.outputs.host }}
           KZ_NAME: ${{ steps.tailscale.outputs.name }}
+          KZ_USERNAME: ${{ steps.access.outputs.username || inputs.username }}
         run: bash scripts/show-connection.sh
 
       - name: Connection self-test
         env:
           KZ_HOST: ${{ steps.tailscale.outputs.host }}
+          KZ_USERNAME: ${{ steps.access.outputs.username || inputs.username }}
         run: bash scripts/diagnose.sh
 
       - name: Performance tuning
@@ -149,6 +154,8 @@ jobs:
 
       - name: Cleanup
         if: always()
+        env:
+          KZ_USERNAME: ${{ steps.access.outputs.username || inputs.username }}
         run: bash scripts/cleanup.sh
 
       - name: Upload saved files
