@@ -49,19 +49,19 @@ set_password() {
   : >"$log"
   # 1) root reset (works on older images)
   echo "--- dscl -passwd (root)" >>"$log"
-  sudo dscl . -passwd "/Users/$u" "$pw" </dev/null >>"$log" 2>&1 || true
+  ( sudo dscl . -passwd "/Users/$u" "$pw" ) </dev/null >>"$log" 2>&1 || true
   pw_ok "$u" "$pw" && return 0
   # 2) same, but supply an EMPTY old password (the runner account has none) - avoids the interactive prompt
   echo "--- dscl -passwd (empty old password)" >>"$log"
-  sudo dscl . -passwd "/Users/$u" "" "$pw" </dev/null >>"$log" 2>&1 || true
+  ( sudo dscl . -passwd "/Users/$u" "" "$pw" ) </dev/null >>"$log" 2>&1 || true
   pw_ok "$u" "$pw" && return 0
   # 3) sysadminctl as root
   echo "--- sysadminctl -resetPasswordFor (root)" >>"$log"
-  sudo sysadminctl -resetPasswordFor "$u" -newPassword "$pw" </dev/null >>"$log" 2>&1 || true
+  ( sudo sysadminctl -resetPasswordFor "$u" -newPassword "$pw" ) </dev/null >>"$log" 2>&1 || true
   pw_ok "$u" "$pw" && return 0
   # 4) sysadminctl authenticating as the account itself with its empty password
   echo "--- sysadminctl -resetPasswordFor (admin = account, empty password)" >>"$log"
-  sudo sysadminctl -resetPasswordFor "$u" -newPassword "$pw" -adminUser "$u" -adminPassword "" </dev/null >>"$log" 2>&1 || true
+  ( sudo sysadminctl -resetPasswordFor "$u" -newPassword "$pw" -adminUser "$u" -adminPassword "" ) </dev/null >>"$log" 2>&1 || true
   pw_ok "$u" "$pw" && return 0
   return 1
 }
